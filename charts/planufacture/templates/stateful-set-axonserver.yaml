@@ -33,6 +33,19 @@ spec:
       nodeSelector:
 {{ toYaml . | indent 8 }}
     {{- end }}
+    {{- with .Values.axonserver.spreadAcrossNodesWeight }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: {{ . }}
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                # Every namespace: the point is to keep tenants apart.
+                namespaceSelector: {}
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ include "planufacture.name" $context }}
+    {{- end }}
       containers:
         - name: axonserver
           image: "{{ .Values.axonserver.image.repository }}:{{ .Values.axonserver.image.tag }}"
