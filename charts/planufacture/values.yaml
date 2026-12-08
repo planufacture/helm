@@ -71,8 +71,9 @@ microServices:
       # tag, the image falls back to the chart's appVersion, which is the ui's
       # version, and no ui-connector image has that tag.
       tag: 0.1.4
-    # Node 26 (Next.js standalone). Unmeasured: ui peaks at ~64Mi, so this
-    # starts at twice ui's size. Lower it once there are metrics.
+    # Node 26 (Next.js standalone). Memory unmeasured: ui peaks at ~64Mi, so
+    # this starts at twice ui's size. Lower it once there are metrics. CPU
+    # from 7 days' use (p99 ~1m).
     resources:
       requests:
         cpu: 10m
@@ -105,10 +106,12 @@ microServices:
     configuration: true
     metrics:
       enabled: true
-    # Peak ~489Mi. Heap 320Mi, ~320Mi non-heap.
+    # Peak ~489Mi. Heap 320Mi, ~320Mi non-heap. CPU stays at 50m although it
+    # uses ~2m: every other service waits for it at startup, and after a drain
+    # many JVMs start on one node at once, when CPU is shared by request.
     resources:
       requests:
-        cpu: 25m
+        cpu: 50m
         memory: 640Mi
       limits:
         memory: 640Mi
@@ -199,7 +202,8 @@ microServices:
       db: chat
       existingSecret: mongodb-credentials
       existingSecretKey: chat-connection-string
-    # Unmeasured; sized like mcp until there are metrics.
+    # Memory unmeasured; sized like mcp until there are metrics. CPU from
+    # 7 days' use (p99 ~3m, peak ~83m).
     resources:
       requests:
         cpu: 25m
@@ -305,21 +309,22 @@ axonserver:
   # steers new placements; running pods aren't moved. Whole number 1-100;
   # 0 turns it off; anything else fails the render.
   spreadAcrossNodesWeight: 100
-  # CPU request: Axon Server uses ~10m typically, 26m at p99 and ~215m at
-  # its peak (7 days to 2026-12-08, busiest tenant). The 1-core limit stays
-  # for bursts; the request only reserves scheduling room.
+  # CPU request stays at 200m although Axon Server uses ~10m typically and
+  # 26m at p99: it peaks at ~215m (7 days to 2026-12-08, busiest tenant), and
+  # a request is also the pod's share of CPU on a busy node. The tenant's
+  # domain waits on it for each command and event read.
   resources:
     limits:
       cpu: '1'
       memory: 1Gi
     requests:
-      cpu: 100m
+      cpu: 200m
       memory: 1Gi
-# Shared in-cluster Redis (Bitnami chart deployed by terraform/modules/redis-incluster
-# into the `infrastructure` namespace). All connection details — host, port,
-# username, password — come from a kubernetes Secret (default name
-# "redis-credentials") provisioned by the same module into each tenant
-# namespace. Apps must namespace keys with "<release-namespace>:" — the ACL
+# Shared in-cluster Redis (redis-ha chart, replication + sentinel, deployed
+# by terraform/modules/redis-incluster into the `infrastructure` namespace).
+# All connection details — host, port, username, password — come from a
+# kubernetes Secret (default name "redis-credentials") provisioned by the
+# same module into each tenant namespace. Apps must namespace keys with "<release-namespace>:" — the ACL
 # user only permits keys matching that prefix.
 redis:
   tls: false
