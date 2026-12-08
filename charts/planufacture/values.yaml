@@ -296,6 +296,15 @@ axonserver:
       logs: ""
       data: gp3-xfs-backup
   properties: ""
+  # Prefer a node with no other tenant's Axon Server (preferred pod
+  # anti-affinity on the fixed pod label planufacture.tech/component:
+  # axonserver, across all namespaces), so one
+  # node failure or drain doesn't stop several tenants at once. Preferred,
+  # not required: each Axon Server is pinned to its volume's zone, and a zone
+  # with fewer nodes than Axon Servers must still schedule them all. It only
+  # steers new placements; running pods aren't moved. Whole number 1-100;
+  # 0 turns it off; anything else fails the render.
+  spreadAcrossNodesWeight: 100
   resources:
     limits:
       cpu: '1'

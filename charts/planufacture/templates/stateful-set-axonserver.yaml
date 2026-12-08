@@ -21,6 +21,9 @@ spec:
         cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
       labels:
         {{- include "planufacture.labels" $context | nindent 8 }}
+        # Fixed, unlike app.kubernetes.io/name (which follows nameOverride):
+        # the anti-affinity below matches every tenant's Axon Server on it.
+        planufacture.tech/component: axonserver
         {{- with $.Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -32,6 +35,27 @@ spec:
     {{- with .Values.axonserver.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}
+    {{- end }}
+    {{- $weight := .Values.axonserver.spreadAcrossNodesWeight | default 0 | toString }}
+    {{- if not (regexMatch "^[0-9]+$" $weight) }}
+    {{- fail (printf "axonserver.spreadAcrossNodesWeight must be a whole number from 0 (off) to 100, got %q" $weight) }}
+    {{- end }}
+    {{- $weight = atoi $weight }}
+    {{- if gt $weight 100 }}
+    {{- fail (printf "axonserver.spreadAcrossNodesWeight must be from 0 (off) to 100, got %d" $weight) }}
+    {{- end }}
+    {{- if gt $weight 0 }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: {{ $weight }}
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                # Every namespace: the point is to keep tenants apart.
+                namespaceSelector: {}
+                labelSelector:
+                  matchLabels:
+                    planufacture.tech/component: axonserver
     {{- end }}
       containers:
         - name: axonserver
