@@ -311,7 +311,7 @@ axonserver:
   spreadAcrossNodesWeight: 100
   # CPU request stays at 200m although Axon Server uses ~10m typically and
   # 26m at p99: it peaks at ~215m (7 days to 2026-12-08, busiest tenant), and
-  # a request is also the pod's share of CPU on a busy node. Every tenant's
+  # a request is also the pod's share of CPU on a busy node. The tenant's
   # domain waits on it for each command and event read.
   resources:
     limits:
@@ -320,11 +320,11 @@ axonserver:
     requests:
       cpu: 200m
       memory: 1Gi
-# Shared in-cluster Redis (redis-ha chart, replication + sentinel, deployed by
-# terraform/modules/redis-incluster into the `infrastructure` namespace). All connection details — host, port,
-# username, password — come from a kubernetes Secret (default name
-# "redis-credentials") provisioned by the same module into each tenant
-# namespace. Apps must namespace keys with "<release-namespace>:" — the ACL
+# Shared in-cluster Redis (redis-ha chart, replication + sentinel, deployed
+# by terraform/modules/redis-incluster into the `infrastructure` namespace).
+# All connection details — host, port, username, password — come from a
+# kubernetes Secret (default name "redis-credentials") provisioned by the
+# same module into each tenant namespace. Apps must namespace keys with "<release-namespace>:" — the ACL
 # user only permits keys matching that prefix.
 redis:
   tls: false
