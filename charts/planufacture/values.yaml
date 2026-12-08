@@ -165,7 +165,7 @@ microServices:
   mcp:
     enabled: false
     image:
-      tag: 0.0.48
+      tag: 0.0.49
     service:
       port: 9510
     metrics:
