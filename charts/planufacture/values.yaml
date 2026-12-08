@@ -38,7 +38,7 @@ microServices:
     # cgroup limit.
     resources:
       requests:
-        cpu: 50m
+        cpu: 10m
         memory: 128Mi
       limits:
         memory: 128Mi
@@ -75,7 +75,7 @@ microServices:
     # starts at twice ui's size. Lower it once there are metrics.
     resources:
       requests:
-        cpu: 50m
+        cpu: 10m
         memory: 256Mi
       limits:
         memory: 256Mi
@@ -108,7 +108,7 @@ microServices:
     # Peak ~489Mi. Heap 320Mi, ~320Mi non-heap.
     resources:
       requests:
-        cpu: 50m
+        cpu: 25m
         memory: 640Mi
       limits:
         memory: 640Mi
@@ -157,7 +157,7 @@ microServices:
     # buffers, Redis).
     resources:
       requests:
-        cpu: 100m
+        cpu: 50m
         memory: 640Mi
       limits:
         memory: 640Mi
@@ -173,7 +173,7 @@ microServices:
     # Peak ~409Mi. Heap 320Mi, ~320Mi non-heap.
     resources:
       requests:
-        cpu: 100m
+        cpu: 25m
         memory: 640Mi
       limits:
         memory: 640Mi
@@ -202,7 +202,7 @@ microServices:
     # Unmeasured; sized like mcp until there are metrics.
     resources:
       requests:
-        cpu: 100m
+        cpu: 25m
         memory: 640Mi
       limits:
         memory: 640Mi
@@ -305,12 +305,15 @@ axonserver:
   # steers new placements; running pods aren't moved. Whole number 1-100;
   # 0 turns it off; anything else fails the render.
   spreadAcrossNodesWeight: 100
+  # CPU request: Axon Server uses ~10m typically, 26m at p99 and ~215m at
+  # its peak (7 days to 2026-12-08, busiest tenant). The 1-core limit stays
+  # for bursts; the request only reserves scheduling room.
   resources:
     limits:
       cpu: '1'
       memory: 1Gi
     requests:
-      cpu: 200m
+      cpu: 100m
       memory: 1Gi
 # Shared in-cluster Redis (Bitnami chart deployed by terraform/modules/redis-incluster
 # into the `infrastructure` namespace). All connection details — host, port,
