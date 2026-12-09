@@ -179,6 +179,21 @@ spec:
             # The shared redis ACL only permits "<namespace>:*" keys.
             - name: CHAT_REDIS_KEY_PREFIX
               value: "{{ $.Release.Namespace }}:"
+            {{- $uiConnector := $.Values.microServices.uiConnector }}
+            {{- /* Same gate that renders the ui-connector's Deployment and Service. */}}
+            {{- if and (kindIs "map" $uiConnector) (kindIs "map" $uiConnector.service) (include "planufacture.componentEnabled" $uiConnector) }}
+            # Record links in answers point at /connector/... pages, so they
+            # are on only where the ui-connector runs. The page list is read
+            # from the in-cluster Service: the gateway's copy needs a login.
+            {{- if not (include "planufacture.envHasName" (dict "env" .env "name" "CHAT_RECORD_LINKS_ENABLED")) }}
+            - name: CHAT_RECORD_LINKS_ENABLED
+              value: "true"
+            {{- end }}
+            {{- if not (include "planufacture.envHasName" (dict "env" .env "name" "CHAT_RECORD_LINKS_INDEX_URL")) }}
+            - name: CHAT_RECORD_LINKS_INDEX_URL
+              value: "http://{{ include "planufacture.name" (merge (dict "key" "uiConnector") $) }}:{{ $uiConnector.service.port | default $.Values.service.port }}/connector/llms.txt"
+            {{- end }}
+            {{- end }}
             {{- end }}
             {{- if .redis }}
             # Sentinel discovery: Lettuce connects to a sentinel on port
