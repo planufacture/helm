@@ -180,7 +180,8 @@ spec:
             - name: CHAT_REDIS_KEY_PREFIX
               value: "{{ $.Release.Namespace }}:"
             {{- $uiConnector := $.Values.microServices.uiConnector }}
-            {{- if and $uiConnector (eq (include "planufacture.componentEnabled" $uiConnector) "true") }}
+            {{- /* Same gate that renders the ui-connector's Deployment and Service. */}}
+            {{- if and (kindIs "map" $uiConnector) (kindIs "map" $uiConnector.service) (include "planufacture.componentEnabled" $uiConnector) }}
             # Record links in answers point at /connector/... pages, so they
             # are on only where the ui-connector runs. The page list is read
             # from the in-cluster Service: the gateway's copy needs a login.
