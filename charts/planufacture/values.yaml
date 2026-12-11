@@ -124,7 +124,7 @@ microServices:
       existingSecretKey: domain-connection-string
     rabbit: true
     image:
-      tag: 0.5.35
+      tag: 0.5.39
     service:
       port: 9500
     metrics:
