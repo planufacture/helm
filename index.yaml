@@ -2,6 +2,18 @@ apiVersion: v1
 entries:
   planufacture:
   - apiVersion: v2
+    appVersion: 0.1.269
+    created: "2026-12-14T11:19:58.690748692Z"
+    description: A Helm chart for Kubernetes
+    digest: c82c909e8229bd5b0d3264b77e6b725d11b74fd783bbf82294109af8b6bddb6e
+    maintainers:
+    - name: keatingn
+    name: planufacture
+    type: application
+    urls:
+    - https://github.com/planufacture/helm/releases/download/planufacture-0.1.1320/planufacture-0.1.1320.tgz
+    version: 0.1.1320
+  - apiVersion: v2
     appVersion: 0.1.267
     created: "2026-12-14T11:19:27.166574108Z"
     description: A Helm chart for Kubernetes
@@ -16262,4 +16274,4 @@ entries:
     urls:
     - https://github.com/planufacture/helm/releases/download/planufacture-demo-0.1.1/planufacture-demo-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-14T11:19:27.169238602Z"
+generated: "2026-12-14T11:19:58.693403462Z"
