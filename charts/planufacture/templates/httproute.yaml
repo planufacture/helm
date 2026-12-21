@@ -1,0 +1,52 @@
+{{- /*
+HTTPRoutes on the cluster's public Envoy Gateway, which is replacing the
+ingress-nginx Ingress (planufacture/helm#1070). One route per host, attached to
+that host's listener (sectionName = the host); the Gateway admits a route for a
+host only from that host's namespace, and holds the host's certificate, so the
+chart renders no Certificate.
+
+Hosts and backends default to ingress.hosts, so an environment turns this on
+with `httpRoute.enabled: true` alone. Timeouts come from the Gateway's
+traffic policies (no total limit, 1h idle, as the Ingress had): a route
+`timeouts` here would override them, so none is set.
+*/}}
+{{- if .Values.httpRoute.enabled }}
+{{- $hosts := .Values.httpRoute.hosts | default .Values.ingress.hosts }}
+{{- if not $hosts }}
+{{- fail "httpRoute.enabled is true but neither httpRoute.hosts nor ingress.hosts lists a host" }}
+{{- end }}
+{{- range $hosts }}
+{{- $host := .host }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ printf "%s-%s" (include "planufacture.fullname" $) ($host | replace "." "-") | trunc 253 | trimSuffix "-" }}
+  labels:
+    {{- include "planufacture.labels" $ | nindent 4 }}
+  {{- with $.Values.httpRoute.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    - name: {{ $.Values.httpRoute.gateway.name }}
+      namespace: {{ $.Values.httpRoute.gateway.namespace }}
+      sectionName: {{ $host }}
+  hostnames:
+    - {{ $host | quote }}
+  rules:
+    {{- range .paths }}
+    {{- if not (and .service .port) }}
+    {{- fail (printf "httpRoute: every path of %s needs service and port" $host) }}
+    {{- end }}
+    - matches:
+        - path:
+            type: {{ eq (.pathType | default "Prefix") "Exact" | ternary "Exact" "PathPrefix" }}
+            value: {{ .path | default "/" }}
+      backendRefs:
+        - name: {{ include "planufacture.name" $ }}-{{ .service }}
+          port: {{ .port }}
+    {{- end }}
+{{- end }}
+{{- end }}
