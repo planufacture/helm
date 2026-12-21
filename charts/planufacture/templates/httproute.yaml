@@ -1,22 +1,31 @@
 {{- /*
 HTTPRoutes on the cluster's public Envoy Gateway, which is replacing the
-ingress-nginx Ingress (planufacture/helm#1070). One route per host, attached to
-that host's listener (sectionName = the host); the Gateway admits a route for a
-host only from that host's namespace, and holds the host's certificate, so the
-chart renders no Certificate.
+ingress-nginx Ingress (planufacture/helm#1070). One route per host in
+httpRoute.hosts, attached to that host's listener (sectionName = the host),
+sending everything to httpRoute.backend (the gateway microservice). The
+Gateway admits a route for a host only from that host's namespace, and holds
+the host's certificate, so the chart renders no Certificate.
 
-Hosts and backends default to ingress.hosts, so an environment turns this on
-with `httpRoute.enabled: true` alone. Timeouts come from the Gateway's
-traffic policies (no total limit, 1h idle, as the Ingress had): a route
-`timeouts` here would override them, so none is set.
+Deliberately independent of `ingress`: once the Ingress is off its values can
+be deleted without touching the routes.
+
+Timeouts come from the Gateway's traffic policies (no total limit, 1h idle,
+as the Ingress had): a route `timeouts` here would override them, so none is
+set.
 */}}
 {{- if .Values.httpRoute.enabled }}
-{{- $hosts := .Values.httpRoute.hosts | default .Values.ingress.hosts }}
-{{- if not $hosts }}
-{{- fail "httpRoute.enabled is true but neither httpRoute.hosts nor ingress.hosts lists a host" }}
+{{- if not .Values.httpRoute.hosts }}
+{{- fail "httpRoute.enabled is true but httpRoute.hosts is empty: list the environment's hostnames (e.g. [staging.planufacture.tech])" }}
 {{- end }}
-{{- range $hosts }}
-{{- $host := .host }}
+{{- $backend := .Values.httpRoute.backend }}
+{{- if not (and $backend.service $backend.port) }}
+{{- fail "httpRoute.backend needs service and port" }}
+{{- end }}
+{{- range .Values.httpRoute.hosts }}
+{{- if not (kindIs "string" .) }}
+{{- fail "httpRoute.hosts is a list of hostnames (strings), not ingress-style host entries" }}
+{{- end }}
+{{- $host := . }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -36,17 +45,12 @@ spec:
   hostnames:
     - {{ $host | quote }}
   rules:
-    {{- range .paths }}
-    {{- if not (and .service .port) }}
-    {{- fail (printf "httpRoute: every path of %s needs service and port" $host) }}
-    {{- end }}
     - matches:
         - path:
-            type: {{ eq (.pathType | default "Prefix") "Exact" | ternary "Exact" "PathPrefix" }}
-            value: {{ .path | default "/" }}
+            type: PathPrefix
+            value: /
       backendRefs:
-        - name: {{ include "planufacture.name" $ }}-{{ .service }}
-          port: {{ .port }}
-    {{- end }}
+        - name: {{ include "planufacture.name" $ }}-{{ $backend.service }}
+          port: {{ $backend.port }}
 {{- end }}
 {{- end }}
