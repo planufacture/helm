@@ -395,6 +395,22 @@ ingress:
   #  - secretName: chart-example-tls
   #    hosts:
   #      - chart-example.local
+# HTTPRoutes on the public Envoy Gateway (terraform: modules/eks-addons,
+# "Public Gateway"), replacing the Ingress. Off by default: turning it on adds
+# a route per host, which serves nothing until the host's DNS points at the
+# Gateway (for a Squarespace host, its edge record in terraform). Except a UA
+# host (*.ua.planufacture.tech): ExternalDNS publishes the route's hostname
+# straight away, so enabling it there is that environment's cutover.
+# Leave the Ingress on until the host has moved, then turn it off.
+httpRoute:
+  enabled: false
+  gateway:
+    name: public
+    namespace: envoy-gateway-system
+  # Same shape as ingress.hosts (host, paths[].path/pathType/service/port);
+  # empty uses ingress.hosts.
+  hosts: []
+  annotations: {}
 resources: {}
 # We usually recommend not to specify default resources and to leave this as a conscious
 # choice for the user. This also increases chances charts run on environments with little

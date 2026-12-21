@@ -62,6 +62,13 @@ A service is on unless it opts out: only an explicit `enabled: false` switches o
 - **Memory** is unmeasured (ui peaks ~64Mi); lower it once there are metrics.
 - **File ownership:** the image's files belong to UID 1001 (`nextjs`), but the chart runs as 65532. The app files are world-readable, but `/app/.next` isn't writable. The app shouldn't need it (no image optimisation or server-side fetch cache). If the pod logs `EACCES` on `.next/cache`, mount an `emptyDir` at `/app/.next/cache` via the entry's `volumes` / `volumeMounts`.
 
+### Ingress → HTTPRoute (public Envoy Gateway)
+ingress-nginx is end-of-life, and tenant hosts are moving to the cluster's public Envoy Gateway (`envoy-gateway-system/public`, in the terraform repo's `modules/eks-addons`; #1070). `httpRoute.enabled: true` renders `templates/httproute.yaml`: one HTTPRoute per host, attached to the Gateway listener named after the host (`sectionName`).
+- **Hosts and backends default to `ingress.hosts`**, so enabling it is one line in the environment's values (the `HELM_VALUES` secret). `httpRoute.hosts` overrides them, in the same shape.
+- **No Certificate or timeouts in the chart.** The Gateway holds each host's certificate (DNS-01, terraform), and its traffic policies set the timeouts (1h idle, no total limit, for the GraphQL subscription websockets). A route `timeouts` would override them. There's no body-size limit, unlike the Ingress's 10m.
+- **Only the host's own namespace can attach.** Each listener admits routes only from its environment's namespace, so a route for another environment's host is rejected (its status shows `NotAllowedByListeners`).
+- **Turning it on moves no traffic for hosts at Squarespace**: they move when terraform points the host's edge record at the Gateway's NLB. **A UA host (`*.ua.planufacture.tech`) moves as soon as the route exists**, because ExternalDNS publishes it in the ua zone. Keep the Ingress on until the host has moved and settled, then set `ingress.enabled: false`.
+
 ### Context Merging
 Templates use a context-merging pattern to pass the current microservice key into shared helpers:
 ```
