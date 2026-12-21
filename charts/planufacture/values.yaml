@@ -436,10 +436,16 @@ resources: {}
 #   cpu: 100m
 #   memory: 128Mi
 
+# The full /actuator/health, unlike the liveness and readiness groups, runs
+# every health indicator, and the config server's fetches its git repo from
+# GitHub on each call (~1.2s, Dec 2026). With the 1s default timeout every
+# check failed and a new config-server pod was restarted after 5 minutes,
+# never becoming ready. 5s leaves headroom; it doesn't slow a healthy start.
 startupProbe:
   httpGet:
     path: /actuator/health
     port: http
+  timeoutSeconds: 5
   failureThreshold: 30
   periodSeconds: 10
 livenessProbe:
