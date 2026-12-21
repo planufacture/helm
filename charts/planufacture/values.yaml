@@ -403,14 +403,26 @@ ingress:
 # Ingress (its current owner) while both exist, so it moves when the Ingress
 # is turned off. Otherwise leave the Ingress on until the host has moved,
 # then turn it off.
+#
+# Independent of `ingress` on purpose, so removing the Ingress's values once
+# it's off can't take the routes with them. Enabling needs `hosts`:
+#
+#   httpRoute:
+#     enabled: true
+#     hosts: [staging.planufacture.tech]
 httpRoute:
   enabled: false
   gateway:
     name: public
     namespace: envoy-gateway-system
-  # Same shape as ingress.hosts (host, paths[].path/pathType/service/port);
-  # empty uses ingress.hosts.
+  # Hostnames, each needing a listener of the same name on the Gateway
+  # (terraform adds one per environment).
   hosts: []
+  # Where every request for those hosts goes: the gateway microservice, which
+  # does its own routing. `service` is the microServices key.
+  backend:
+    service: gateway
+    port: 9501
   annotations: {}
 resources: {}
 # We usually recommend not to specify default resources and to leave this as a conscious
