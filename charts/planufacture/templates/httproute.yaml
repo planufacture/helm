@@ -50,7 +50,9 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: {{ include "planufacture.name" $ }}-{{ $backend.service }}
+        # Named as service.yaml names it (kebab-cased key), so a key like
+        # uiConnector resolves to planufacture-ui-connector.
+        - name: {{ include "planufacture.name" (merge (dict "key" $backend.service) $) }}
           port: {{ $backend.port }}
 {{- end }}
 {{- end }}
