@@ -398,10 +398,11 @@ ingress:
 # HTTPRoutes on the public Envoy Gateway (terraform: modules/eks-addons,
 # "Public Gateway"), replacing the Ingress. Off by default: turning it on adds
 # a route per host, which serves nothing until the host's DNS points at the
-# Gateway (for a Squarespace host, its edge record in terraform). Except a UA
-# host (*.ua.planufacture.tech): ExternalDNS publishes the route's hostname
-# straight away, so enabling it there is that environment's cutover.
-# Leave the Ingress on until the host has moved, then turn it off.
+# Gateway: for a Squarespace host, its edge record in terraform. A UA host
+# (*.ua.planufacture.tech) is ExternalDNS's, which keeps the name on the
+# Ingress (its current owner) while both exist, so it moves when the Ingress
+# is turned off. Otherwise leave the Ingress on until the host has moved,
+# then turn it off.
 httpRoute:
   enabled: false
   gateway:
