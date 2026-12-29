@@ -383,8 +383,8 @@ service:
   port: 9501
 # HTTPRoutes on the public Envoy Gateway (terraform: modules/eks-addons,
 # "Public Gateway"): the only way an environment's host is served. The chart
-# has no Ingress (ingress-nginx was removed in Dec 2026), and a values file
-# that still sets `ingress` fails the render (templates/ingress-removed.yaml).
+# has no Ingress (ingress-nginx was removed in Dec 2026), and values with
+# `ingress.enabled: true` fail the render (templates/ingress-removed.yaml).
 # Off by default, since every environment names its own hosts:
 #
 #   httpRoute:
