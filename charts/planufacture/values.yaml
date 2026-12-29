@@ -381,35 +381,19 @@ service:
   name: gateway
   type: ClusterIP
   port: 9501
-ingress:
-  enabled: false
-  className: ""
-  annotations: {}
-  # kubernetes.io/ingress.class: nginx
-  # kubernetes.io/tls-acme: "true"
-  hosts:
-    - host: chart-example.local
-      paths:
-        - path: /
-  tls: []
-  #  - secretName: chart-example-tls
-  #    hosts:
-  #      - chart-example.local
 # HTTPRoutes on the public Envoy Gateway (terraform: modules/eks-addons,
-# "Public Gateway"), replacing the Ingress. Off by default: turning it on adds
-# a route per host, which serves nothing until the host's DNS points at the
-# Gateway: for a Squarespace host, its edge record in terraform. A UA host
-# (*.ua.planufacture.tech) is ExternalDNS's, which keeps the name on the
-# Ingress (its current owner) while both exist, so it moves when the Ingress
-# is turned off. Otherwise leave the Ingress on until the host has moved,
-# then turn it off.
-#
-# Independent of `ingress` on purpose, so removing the Ingress's values once
-# it's off can't take the routes with them. Enabling needs `hosts`:
+# "Public Gateway"): the only way an environment's host is served. The chart
+# has no Ingress (ingress-nginx was removed in Dec 2026), and values with
+# `ingress.enabled: true` fail the render (templates/ingress-removed.yaml).
+# Off by default, since every environment names its own hosts:
 #
 #   httpRoute:
 #     enabled: true
 #     hosts: [staging.planufacture.tech]
+#
+# A host at Squarespace already resolves to the Gateway through its edge
+# record in terraform; a UA host (*.ua.planufacture.tech) gets its record
+# from ExternalDNS once the route exists.
 httpRoute:
   enabled: false
   gateway:

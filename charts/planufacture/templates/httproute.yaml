@@ -1,13 +1,11 @@
 {{- /*
-HTTPRoutes on the cluster's public Envoy Gateway, which is replacing the
-ingress-nginx Ingress (planufacture/helm#1070). One route per host in
-httpRoute.hosts, attached to that host's listener (sectionName = the host),
-sending everything to httpRoute.backend (the gateway microservice). The
-Gateway admits a route for a host only from that host's namespace, and holds
-the host's certificate, so the chart renders no Certificate.
-
-Deliberately independent of `ingress`: once the Ingress is off its values can
-be deleted without touching the routes.
+HTTPRoutes on the cluster's public Envoy Gateway, which replaced the
+ingress-nginx Ingress (planufacture/helm#1070; the Ingress template was
+removed in Dec 2026). One route per host in httpRoute.hosts, attached to that
+host's listener (sectionName = the host), sending everything to
+httpRoute.backend (the gateway microservice). The Gateway admits a route for
+a host only from that host's namespace, and holds the host's certificate, so
+the chart renders no Certificate.
 
 Timeouts come from the Gateway's traffic policies (no total limit, 1h idle,
 as the Ingress had): a route `timeouts` here would override them, so none is
