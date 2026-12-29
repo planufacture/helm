@@ -1,0 +1,13 @@
+{{- /*
+The chart rendered an Ingress for ingress-nginx until Dec 2026, when
+ingress-nginx was removed from the cluster: no IngressClass exists, and
+ExternalDNS no longer reads Ingresses, so an Ingress would be served by
+nothing. Hosts are HTTPRoutes on the public Envoy Gateway (`httpRoute`).
+
+A values file still setting `ingress` fails here instead of being silently
+ignored, so the stale block gets noticed and removed. Renders nothing
+otherwise.
+*/}}
+{{- if hasKey .Values "ingress" }}
+{{- fail "`ingress` is no longer supported: the cluster has no Ingress controller. Remove the `ingress` block from this environment's values and serve its host with `httpRoute: {enabled: true, hosts: [<host>]}`." }}
+{{- end }}
